@@ -1,0 +1,35 @@
+﻿# SIPIP Requirements
+# Installation: pip install -r requirements.txt
+
+# Core dependencies
+ultralytics
+opencv-python==4.8.1.78
+numpy==1.24.3
+Pillow==10.0.1
+
+# AI and APIs
+google-generativeai==0.3.1
+requests==2.31.0
+
+# Web and networking
+flask==2.3.3
+flask-cors==4.0.0
+websockets==12.0
+
+# Utilities
+pyyaml==6.0.1
+python-dotenv==1.0.0
+colorlog==6.7.0
+
+# Database
+
+# Performance (optional)
+# onnxruntime  # For faster inference
+# torch==2.0.1  # If using PyTorch directly
+
+# Development
+pytest==7.4.2
+black==23.9.1
+flake8==6.1.0
+
+requests

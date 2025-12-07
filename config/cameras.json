@@ -1,0 +1,14 @@
+{
+  "cameras": [
+    
+    {
+      "id": "suivi-1-test",
+      "name": "mobile",
+      "type": "http",
+      "url": "http://192.150.17.236:8080",
+      "location": "vide",
+      "enabled": true,
+      "priority": 99
+    }
+  ]
+}

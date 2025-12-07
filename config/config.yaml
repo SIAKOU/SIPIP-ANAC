@@ -1,0 +1,62 @@
+# SIPIP Configuration YAML
+version: "2.0.0"
+environment: "production"
+
+database:
+  type: "sqlite"
+  path: "./storage/database/sipip.db"
+  backup_interval: 3600
+
+network:
+  max_retries: 3
+  timeout: 30
+  reconnect_delay: 5
+
+performance:
+  max_threads: 8
+  gpu_enabled: false
+  gpu_id: 0
+  batch_size: 4
+
+logging:
+  file: "./logs/sipip.log"
+  max_size_mb: 100
+  backup_count: 5
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+api:
+  enabled: true
+  host: "0.0.0.0"
+  port: 5000
+  cors_origins: ["http://localhost:3000", "http://localhost:4002"]
+
+email_alerts:
+  enabled: false
+  smtp_server: "smtp.gmail.com"
+  smtp_port: 587
+  sender_email: ""
+  sender_password: ""
+  recipients: []
+
+detection_settings:
+  model: "models/yolov8n.pt" # Default model
+  confidence_threshold: 0.25
+  iou_threshold: 0.45
+  frame_skip: 2
+  danger_classes: [] # Example: [0, 1] for person, bicycle
+  incident_timeout: 10 # seconds
+  alert_cooldown: 30 # seconds
+
+video_settings:
+  codec: "mp4v"
+  fps: 20.0
+
+ai:
+  gemini_api_key: "AIzaSyB8QJNXOVfKHoGzkK6ZnH_OA_0uUb_HX3Y"
+  gemini_vision_model: "models/gemini-2.5-flash-image"
+  gemini_text_model: "models/gemini-pro-latest"
+  gemini_temperature: 0.4
+  gemini_top_p: 1.0
+  gemini_top_k: 32
+  gemini_max_output_tokens: 4096
+  ai_active_cameras: 1
