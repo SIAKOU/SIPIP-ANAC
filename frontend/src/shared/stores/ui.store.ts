@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 
 interface UIState {
   isSidebarOpen: boolean;
@@ -18,7 +18,7 @@ export const useUIStore = create<UIState>()(
     }),
     {
       name: 'ui-storage', // unique name for localStorage
-      storage: localStorage, // Use the new 'storage' option
+      storage: createJSONStorage(() => localStorage), // Use the new 'storage' option
       partialize: (state) => ({ theme: state.theme, isSidebarOpen: state.isSidebarOpen }), // Persist only theme and sidebar state
     },
   ),

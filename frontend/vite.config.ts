@@ -31,10 +31,20 @@ export default defineConfig({
       },
     },
   },
-  test: {
-    globals: true,
-    environment: 'jsdom',
-    setupFiles: './src/setupTests.ts',
-    css: true,
+  build: {
+    // Enable chunk splitting for better caching
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // Separate vendor chunks for better caching
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'ui-vendor': ['@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu', '@radix-ui/react-tabs'],
+          'chart-vendor': ['recharts'],
+          'animation-vendor': ['framer-motion'],
+          'state-vendor': ['zustand', '@tanstack/react-query'],
+          'util-vendor': ['axios', 'dayjs', 'uuid']
+        }
+      }
+    }
   }
 });

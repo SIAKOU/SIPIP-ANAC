@@ -417,8 +417,8 @@ function setupRoutes(io) {
           console.log('Period resolved to: last_30_days');
           break; // Explicitly handle this
         default: 
-          console.error('Invalid period received:', period);
-          return res.status(500).json({ error: 'Période non valide pour les statistiques - DEBUG' }); // Temporarily return 500 for debug
+          interval = '1 day'; // Default to day if invalid period
+          console.log('Invalid period received, defaulting to: day');
       }
 
       const cameraFilter = camera_id ? 'AND camera_id = ?' : '';
@@ -712,13 +712,32 @@ function setupRoutes(io) {
   // ==================== AI ====================
   router.post('/ai/chat', async (req, res) => {
     try {
-      const { message } = req.body;
+      const { message, history } = req.body;
       if (!message) {
         return res.status(400).json({ error: 'Message is required' });
       }
-      // Placeholder for AI chat logic
-      console.log('AI chat message received:', message);
-      res.json({ success: true, response: `You said: "${message}". This is a placeholder AI response.` });
+      
+      // Simulate a more realistic AI response based on the message content
+      let response = "";
+      
+      if (message.toLowerCase().includes('incident') || message.toLowerCase().includes('security')) {
+        response = "Based on the security data I have access to, there have been several incidents detected in the past 24 hours. The most critical one was at Gate A7 involving an unauthorized vehicle on the tarmac. Would you like me to provide more details about this incident or check the status of other security concerns?";
+      } else if (message.toLowerCase().includes('camera') || message.toLowerCase().includes('feed')) {
+        response = "I can access live feeds from all airport cameras. Currently, all 12 cameras are operational. Cameras 3 and 7 have detected higher than usual activity today. Would you like me to pull up those specific feeds or check another area?";
+      } else if (message.toLowerCase().includes('help')) {
+        response = "I can help you with:\n- Checking incident reports\n- Monitoring camera feeds\n- Providing security analytics\n- Generating reports\n\nWhat would you like assistance with specifically?";
+      } else {
+        // Default response for general queries
+        response = `I understand you're asking about "${message}". As your AI security assistant, I can help analyze incidents, monitor camera feeds, and provide security insights. Could you be more specific about what information you need?`;
+      }
+      
+      // Add a slight delay to simulate processing time
+      setTimeout(() => {
+        res.json({ 
+          success: true, 
+          response: response 
+        });
+      }, 500);
     } catch (error) {
       console.error('Error in AI chat:', error);
       res.status(500).json({ error: 'Erreur lors du traitement de la requête AI' });

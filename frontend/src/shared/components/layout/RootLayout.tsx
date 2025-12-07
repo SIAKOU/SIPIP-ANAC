@@ -1,9 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import Header from './Header'; // Exported as default now
-import Sidebar from './Sidebar'; // Exported as default now
+import Header from './Header';
+import Sidebar from './Sidebar';
+import MobileNavigation from './MobileNavigation';
 import { useUIStore } from '@/shared/stores/ui.store';
 import { cn } from '@/shared/utils';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 
 interface RootLayoutProps {
   children: React.ReactNode;
@@ -11,6 +13,7 @@ interface RootLayoutProps {
 
 const RootLayout: React.FC<RootLayoutProps> = ({ children }) => {
   const { isSidebarOpen } = useUIStore();
+  const isMobile = useMediaQuery('(max-width: 768px)');
 
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground">
@@ -18,11 +21,15 @@ const RootLayout: React.FC<RootLayoutProps> = ({ children }) => {
       <motion.div
         className={cn(
           'flex flex-1 flex-col transition-all duration-300 ease-in-out',
-          isSidebarOpen ? 'ml-64 md:ml-64' : 'ml-0 md:ml-16', // Adjust margin based on sidebar state
+          isMobile ? 'pb-16' : '' // Add padding for mobile navigation
         )}
-        initial={false} // Prevent initial animation on mount
+        initial={false}
         animate={{
-          marginLeft: isSidebarOpen ? (window.innerWidth >= 768 ? 256 : 0) : (window.innerWidth >= 768 ? 64 : 0),
+          marginLeft: isMobile 
+            ? 0 
+            : isSidebarOpen 
+              ? 256 
+              : 64
         }}
         transition={{ duration: 0.3, ease: 'easeInOut' }}
       >
@@ -31,6 +38,7 @@ const RootLayout: React.FC<RootLayoutProps> = ({ children }) => {
           {children}
         </main>
       </motion.div>
+      {isMobile && <MobileNavigation />}
     </div>
   );
 };

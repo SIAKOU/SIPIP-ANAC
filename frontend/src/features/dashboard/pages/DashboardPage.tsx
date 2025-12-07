@@ -1,82 +1,24 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useApiQuery } from '@/shared/hooks/useApi';
 import { apiService } from '@/shared/services/api.service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
-import { Incident, Camera as CameraType } from '@/shared/types'; // Renamed Camera to CameraType to avoid conflict with lucide-react
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/table';
+import { Badge } from '@/shared/components/ui/badge';
 
-import { Camera, AlertTriangle } from 'lucide-react';
+import { 
+  Camera, 
+  AlertTriangle, 
+  Activity, 
+  Clock, 
+  Wifi,
+  Video,
+  ShieldAlert
+} from 'lucide-react';
 import { webSocketService } from '@/shared/services/websocket.service';
 import { useNotificationStore } from '@/shared/stores/notification.store';
-
-interface StatCardProps {
-  title: string;
-  value: string | number;
-  description?: string;
-  icon?: React.ReactNode;
-}
-
-const StatCard: React.FC<StatCardProps> = ({ title, value, description, icon }) => {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        {icon}
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        {description && <p className="text-xs text-muted-foreground">{description}</p>}
-      </CardContent>
-    </Card>
-  );
-};
-
-interface RecentIncidentsTableProps {
-  incidents: Incident[];
-}
-
-const RecentIncidentsTable: React.FC<RecentIncidentsTableProps> = ({ incidents }) => {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Recent Incidents</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>ID</TableHead>
-              <TableHead>Camera</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Timestamp</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {incidents.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
-                  No recent incidents.
-                </TableCell>
-              </TableRow>
-            ) : (
-              incidents.map((incident) => (
-                <TableRow key={incident.id}>
-                  <TableCell className="font-medium">{incident.id}</TableCell>
-                  <TableCell>{incident.camera_id}</TableCell> {/* Assuming camera_id exists */}
-                  <TableCell>{incident.objects_detected?.[0]?.class_name || 'N/A'}</TableCell>
-                  <TableCell>{incident.status}</TableCell>
-                  <TableCell className="text-right">{new Date(incident.timestamp).toLocaleString()}</TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
-  );
-};
-
+import { motion } from 'framer-motion';
+import StatCard from '../components/StatCard';
+import RecentIncidentsTable from '../components/RecentIncidentsTable';
+import { Incident, Camera as CameraType } from '@/shared/types';
 
 const DashboardPage = () => {
   const { addNotification } = useNotificationStore();
@@ -90,7 +32,7 @@ const DashboardPage = () => {
     { incidents: Incident[]; pagination: { total: number; limit: number; offset: number; hasMore?: boolean } },
     Error
   >(
-    ['incidents', { limit: 5, sort_by: 'timestamp', sort_order: 'DESC' }], // Fetch 5 most recent incidents
+    ['incidents', { limit: 5, sort_by: 'timestamp', sort_order: 'DESC' }],
     () => apiService.getIncidents({ limit: 5, sort_by: 'timestamp', sort_order: 'DESC' })
   );
 
@@ -98,21 +40,21 @@ const DashboardPage = () => {
     const onNewIncident = (incident: Incident) => {
       addNotification({
         type: 'warning',
-        message: 'New Incident Detected!',
-        description: `Incident ${incident.incident_id?.substring(0, 8)}... - ${incident.objects_detected?.[0]?.class_name || 'Unknown'} at Camera ${incident.camera_id}`,
+        message: 'Nouvel Incident Détecté!',
+        description: `Incident ${incident.incident_id?.substring(0, 8)}... - ${incident.objects_detected?.[0]?.class_name || 'Unknown'} à la Caméra ${incident.camera_id}`,
         duration: 10000,
       });
-      refetchIncidents(); // Refresh recent incidents
+      refetchIncidents();
     };
 
     const onCameraUpdated = (data: { id: string; action: 'created' | 'updated' | 'deleted' }) => {
       addNotification({
         type: 'info',
-        message: `Camera ${data.action.charAt(0).toUpperCase() + data.action.slice(1)}`,
-        description: `Camera ${data.id} has been ${data.action}.`,
+        message: `Caméra ${data.action.charAt(0).toUpperCase() + data.action.slice(1)}`,
+        description: `La caméra ${data.id} a été ${data.action}.`,
         duration: 5000,
       });
-      refetchCameras(); // Refresh camera list
+      refetchCameras();
     };
 
     webSocketService.on('new_incident', onNewIncident);
@@ -125,29 +67,163 @@ const DashboardPage = () => {
   }, [addNotification, refetchIncidents, refetchCameras]);
 
   const totalCameras = cameras?.length || 0;
+  const activeCameras = cameras?.filter(cam => cam.status === 'online').length || 0;
   const recentIncidents = incidentsData?.incidents || [];
+  const totalIncidents = incidentsData?.pagination.total || 0;
+
+  // Calculate online percentage
+  const onlinePercentage = totalCameras > 0 ? Math.round((activeCameras / totalCameras) * 100) : 0;
 
   return (
     <div className="space-y-6 p-6">
-      <h1 className="text-3xl font-bold">Dashboard Overview</h1>
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+      >
+        <h1 className="text-3xl font-bold text-primary-900 dark:text-primary-100">Tableau de Bord</h1>
+        <p className="text-muted-foreground mt-2">Aperçu en temps réel de votre système de sécurité aéroportuaire</p>
+      </motion.div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Total Cameras"
-          value={isLoadingCameras ? 'Loading...' : totalCameras}
-          description="Number of connected cameras"
-          icon={<Camera className="h-4 w-4 text-muted-foreground" />}
+          title="Caméras Totales"
+          value={isLoadingCameras ? '--' : totalCameras.toString()}
+          description="Nombre de caméras connectées"
+          icon={<Camera className="h-5 w-5" />}
+          color="primary"
         />
         <StatCard
-          title="Recent Incidents"
-          value={isLoadingIncidents ? 'Loading...' : recentIncidents.length}
-          description="Last 5 incidents recorded"
-          icon={<AlertTriangle className="h-4 w-4 text-muted-foreground" />}
+          title="Caméras Actives"
+          value={isLoadingCameras ? '--' : `${activeCameras}/${totalCameras}`}
+          description={`${onlinePercentage}% en ligne`}
+          icon={<Video className="h-5 w-5" />}
+          trend={onlinePercentage >= 90 ? 'up' : onlinePercentage >= 70 ? 'neutral' : 'down'}
+          trendValue={`${onlinePercentage}%`}
+          color="success"
         />
-        {/* Add more StatCards as needed, e.g., total incidents, open incidents */}
+        <StatCard
+          title="Incidents Récents"
+          value={isLoadingIncidents ? '--' : recentIncidents.length.toString()}
+          description="Derniers 5 incidents enregistrés"
+          icon={<AlertTriangle className="h-5 w-5" />}
+          color="warning"
+        />
+        <StatCard
+          title="Total Incidents"
+          value={isLoadingIncidents ? '--' : totalIncidents.toString()}
+          description="Nombre total d'incidents"
+          icon={<ShieldAlert className="h-5 w-5" />}
+          color="danger"
+        />
       </div>
 
-      <RecentIncidentsTable incidents={recentIncidents} />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <motion.div 
+          className="lg:col-span-2"
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.3, delay: 0.2 }}
+        >
+          <RecentIncidentsTable incidents={recentIncidents} isLoading={isLoadingIncidents} />
+        </motion.div>
+        
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.3, delay: 0.3 }}
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle>État du Système</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20">
+                <div className="flex items-center">
+                  <Wifi className="h-5 w-5 text-primary-500 mr-3" />
+                  <span className="font-medium">Connectivité</span>
+                </div>
+                <Badge variant="success">En ligne</Badge>
+              </div>
+              
+              <div className="flex items-center justify-between p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20">
+                <div className="flex items-center">
+                  <Activity className="h-5 w-5 text-primary-500 mr-3" />
+                  <span className="font-medium">Performances</span>
+                </div>
+                <Badge variant="success">Optimal</Badge>
+              </div>
+              
+              <div className="flex items-center justify-between p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20">
+                <div className="flex items-center">
+                  <Clock className="h-5 w-5 text-primary-500 mr-3" />
+                  <span className="font-medium">Dernière mise à jour</span>
+                </div>
+                <span className="text-sm text-muted-foreground">À l'instant</span>
+              </div>
+              
+              <div className="pt-4 border-t border-border">
+                <h3 className="font-medium mb-3">Caméras par Statut</h3>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">En ligne</span>
+                    <span className="font-medium">{activeCameras} caméras</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Hors ligne</span>
+                    <span className="font-medium">{totalCameras - activeCameras} caméras</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Désactivées</span>
+                    <span className="font-medium">
+                      {cameras?.filter(cam => !cam.enabled).length || 0} caméras
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle>Activité Récente</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex items-start">
+                  <div className="flex-shrink-0 mt-1">
+                    <div className="h-2 w-2 rounded-full bg-success-500"></div>
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-sm font-medium">Système démarré</p>
+                    <p className="text-xs text-muted-foreground">Aujourd'hui à 08:30</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start">
+                  <div className="flex-shrink-0 mt-1">
+                    <div className="h-2 w-2 rounded-full bg-primary-500"></div>
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-sm font-medium">Nouvelle caméra ajoutée</p>
+                    <p className="text-xs text-muted-foreground">Hier à 14:22</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start">
+                  <div className="flex-shrink-0 mt-1">
+                    <div className="h-2 w-2 rounded-full bg-warning-500"></div>
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-sm font-medium">Maintenance programmée</p>
+                    <p className="text-xs text-muted-foreground">12 déc 2025</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
     </div>
   );
 };

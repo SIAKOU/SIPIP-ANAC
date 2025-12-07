@@ -54,18 +54,22 @@ export type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 // ==================== WEBSOCKET SERVICE ====================
 
-const WEBSOCKET_URL = import.meta.env.VITE_WEBSOCKET_URL || 'ws://localhost:4002';
+const WEBSOCKET_URL = import.meta.env.VITE_WEBSOCKET_URL || 'http://localhost:4002';
 const RECONNECTION_ATTEMPTS = 5;
 const RECONNECTION_DELAY = 3000; // 3 seconds
 
 class WebSocketService {
   private socket: AppSocket | null = null;
-  private isConnected = false;
+  private _isConnected = false;
   private reconnectAttempts = 0;
   private _connectionRefCount = 0; // Add reference count
 
   getSocket(): AppSocket | null {
     return this.socket;
+  }
+
+  isConnected(): boolean {
+    return this._isConnected;
   }
 
   connect() {
@@ -92,24 +96,23 @@ class WebSocketService {
       reconnectionAttempts: RECONNECTION_ATTEMPTS,
       reconnectionDelay: RECONNECTION_DELAY,
       withCredentials: true, // If authentication cookies are used
-      autoConnect: false, // Prevent auto-connect, we'll manage it
+      autoConnect: true, // Auto-connect
     });
 
     this.setupListeners();
-    this.socket.connect(); // Explicitly connect
   }
 
   private setupListeners() {
     if (!this.socket) return;
 
     this.socket.on('connect', () => {
-      this.isConnected = true;
+      this._isConnected = true;
       this.reconnectAttempts = 0;
       console.log('📡 WebSocket connected:', this.socket?.id);
     });
 
     this.socket.on('disconnect', (reason) => {
-      this.isConnected = false;
+      this._isConnected = false;
       console.log('📡 WebSocket disconnected:', reason);
       
       if (reason === 'io server disconnect') {
@@ -133,6 +136,7 @@ class WebSocketService {
     });
 
     this.socket.on('connect_error', (err) => {
+      this._isConnected = false;
       console.error('📡 WebSocket connection error:', err.message);
     });
 
@@ -155,7 +159,7 @@ class WebSocketService {
       this.socket.offAny(); // Remove all listeners
       this.socket.disconnect(); // This will trigger the 'disconnect' event on the server
       this.socket = null;
-      this.isConnected = false;
+      this._isConnected = false;
       this._connectionRefCount = 0; // Ensure it's not negative
     } else if (this.socket && this.socket.connected) {
         // If there are still active consumers and the socket is connected, keep it open
@@ -163,9 +167,9 @@ class WebSocketService {
     } else if (this.socket && !this.socket.connected) {
         // If no active consumers and socket is not connected, just clean up
         console.log(`No active consumers and socket not connected. Clearing socket instance.`);
-        this.socket.offAny();
+        this.socket?.offAny();
         this.socket = null;
-        this.isConnected = false;
+        this._isConnected = false;
         this._connectionRefCount = 0;
     }
   }
